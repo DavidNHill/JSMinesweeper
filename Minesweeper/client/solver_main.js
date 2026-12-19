@@ -11,7 +11,7 @@ const OFFSETS_ALL = [[2, -2], [2, -1], [2, 0], [2, 1], [2, 2], [-2, -2], [-2, -1
 const SELECTION_THRESHOLD1 = 0.1;
 const SELECTION_THRESHOLD2 = 0.2;
 
-const OFF_EDGE_THRESHOLD = 0.95;  // when to include possibilities off the edge
+const OFF_EDGE_THRESHOLD = 0.95;  // 0.95 when to include possibilities off the edge
 const PROGRESS_CONTRIBUTION = 0.2;  // how much progress counts towards the final score
 
 const USE_HIGH_DENSITY_STRATEGY = false;  // I think "secondary safety" generally works better than "solution space reduction"
@@ -698,8 +698,19 @@ async function solver(board, options) {
                     const nextmove = bfda.getNextMove();
                     result.push(nextmove);
 
+                    // also return all options with the best win rate
+                    board.considered = bfda.allOtherBestTiles;
+
                     var winChanceText = (bfda.winChance * 100).toFixed(2);
-                    showMessage("Tile " + nextmove.asText()  + " has a " + winChanceText + "% chance to solve the forced guess." + formatSolutions(pe.finalSolutionsCount));
+                    //showMessage("Tile " + nextmove.asText()  + " has a " + winChanceText + "% chance to solve the forced guess." + formatSolutions(pe.finalSolutionsCount));
+
+                    let msg;
+                    if (board.considered.length != 0) {
+                        msg = "Tile " + nextmove.asText() + " (along with " + board.considered.length + " others) has a " + winChanceText + "% chance to solve the forced guess.";
+                    } else {
+                        msg = "Tile " + nextmove.asText() + " has a " + winChanceText + "% chance to solve the forced guess.";
+                    }
+                    showMessage(msg + formatSolutions(pe.finalSolutionsCount));
 
                 } else {  // seed 6674107430895333
                     if (bfda.bestTile != null) {
@@ -776,9 +787,18 @@ async function solver(board, options) {
                     const nextmove = bfda.getNextMove();
                     result.push(nextmove);
 
+                    // also return all options with the best win rate
+                    board.considered = bfda.allOtherBestTiles;
+
                     deadTiles = bfda.deadTiles;
                     const winChanceText = (bfda.winChance * 100).toFixed(2);
-                    showMessage("Tile " + nextmove.asText() + " has a " + winChanceText + "% chance to win the game." + formatSolutions(pe.finalSolutionsCount));
+                    let msg;
+                    if (board.considered.length != 0) {
+                        msg = "Tile " + nextmove.asText() + " (along with " + board.considered.length + " others) has a " + winChanceText + "% chance to win the game.";
+                    } else {
+                        msg = "Tile " + nextmove.asText() + " has a " + winChanceText + "% chance to win the game.";
+                    }
+                    showMessage(msg + formatSolutions(pe.finalSolutionsCount));
 
                     board.bestTree = bfda.getBestTree();
                     writeToConsole("Storing winning path with " + board.bestTree.nodes.size + " nodes");

@@ -50,6 +50,9 @@ class BruteForceAnalysis {
         this.bestTile;
         this.processedMoves = [];
 
+        // an array of all moves that are equally the best, but not chosen
+        this.allOtherBestTiles = [];
+
         //this.maxSolutionSize = size;
         this.completed = false;
 
@@ -152,6 +155,8 @@ class BruteForceAnalysis {
                     const checkMove = top.getLivingLocations()[j];
 
                     if (move.linkedHash == checkMove.linkedHash) {
+                        linesArray[move.index] = linesArray[checkMove.index];
+                        
                         if (checkMove.pruned) {
                             this.writeToConsole(BruteForceGlobal.allTiles[move.index].asText() + " is linked to " + BruteForceGlobal.allTiles[checkMove.index].asText() +
                                 " with max winning solutions " + linesArray[checkMove.index] + " (pruned)");
@@ -175,6 +180,19 @@ class BruteForceAnalysis {
         // this is the best tile to guess (or the best we've calculated if incomplete).  "Tile" class.
         if (top.bestLiving != null) {  //  processing possible
             this.bestTile = BruteForceGlobal.allTiles[top.bestLiving.index];
+
+            // If we haven't pruned find all the other tiles which are equally good
+            if (!BruteForceGlobal.PRUNE_BF_ANALYSIS) {
+                for (let j = 0; j < top.getLivingLocations().length; j++) {
+                    const checkMove = top.getLivingLocations()[j];
+                    const checkTile = BruteForceGlobal.allTiles[checkMove.index];
+                    if (linesArray[checkMove.index] == best && !checkTile.isEqual(this.bestTile)) {
+                        this.allOtherBestTiles.push(checkTile);
+                        //this.writeToConsole(checkTile.asText() + " is equally good");
+                    }
+                }
+            }
+
 
         } else {  // all dead  - so just pick the first tile which isn't a mine
             for (const tile of BruteForceGlobal.allTiles) {

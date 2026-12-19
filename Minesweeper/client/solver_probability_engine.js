@@ -1485,6 +1485,13 @@ class ProbabilityEngine {
     // check the candidate dead locations with the information we have - remove those that aren't dead
     checkCandidateDeadLocations(checkPossible) {
 
+        let unprocessedMinMines = 0;
+        for (let box of this.boxes) {
+             if (!this.mask[box.uid]) {
+                unprocessedMinMines = unprocessedMinMines + box.minMines;
+             }
+        }
+
         let completeScan;
         if (this.TilesOffEdge == 0) {
             completeScan = true;   // this indicates that every box has been considered in one sweep (only 1 independent edge)
@@ -1555,6 +1562,11 @@ class ProbabilityEngine {
                 // ignore probability lines where the candidate is a mine
                 if (pl.allocatedMines[dc.myBox.uid] == dc.myBox.tiles.length) {
                     mineCount++;
+                    continue line;
+                }
+
+                // if the minimum mines is greater than mines left to find then this solution isn't possible
+                if (pl.mineCount + unprocessedMinMines > this.minesLeft) {
                     continue line;
                 }
 

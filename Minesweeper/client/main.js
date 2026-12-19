@@ -161,7 +161,7 @@ let dragButton;         // the button being pressed which dragging
 let hoverTile;         // tile the mouse last moved over
 let analysing = false;  // try and prevent the analyser running twice if pressed more than once
 
-//let guessAnalysisPruning = true;
+let learningMode = false;
 
 // Probability X-Ray variables
 const XRAY_TITLE = "Probability X-Ray"
@@ -2240,10 +2240,16 @@ function doToggleFlag() {
 }
 
 async function updateHints(analyse) {
+
+    // if we are in playing a game in learning mode then don't show the hints
+    if (!analysisMode && learningMode) {
+        analyse = false;
+    }
+
     if (!board.isGameover() && !analysisMode && analyse && (showHintsCheckBox.checked || docOverlay.value != "none")) {
         await doAnalysis(false);
     } else {
-        renderHints(false);
+        renderHints(false, false);
         justPressedAnalyse = false;
     }
 }
@@ -3045,7 +3051,7 @@ async function doAnalysis(fullBFDA) {
  
     } else {
         showMessage("The board is in an invalid state");
-        window.requestAnimationFrame(() => renderHints(false));
+        window.requestAnimationFrame(() => renderHints(false, false));
     }
 
     // by delaying re-enabling we absorb any secondary clicking of the button / hot key
@@ -3082,7 +3088,7 @@ async function checkBoard() {
     // lock the canvas while we check the board
     canvasLocked = true;
 
-    window.requestAnimationFrame(() => renderHints(false));
+    window.requestAnimationFrame(() => renderHints(false, false));
 
     console.log("Checking board with hash " + currentBoardHash);
 
@@ -3255,7 +3261,7 @@ function followCursor(e) {
     } else {
         const tile = board.getTileXY(col, row);
         // if not showing hints don't show hint
-        if (showHintsCheckBox.checked || analysisMode || justPressedAnalyse) {
+        if (showHintsCheckBox.checked && !learningMode || analysisMode || justPressedAnalyse) {
             tooltip.innerText = tile.asText() + " " + tile.getHintText();
         } else {
             tooltip.innerText = tile.asText();
@@ -4134,6 +4140,11 @@ async function handleSolver(solverStart, headerId) {
             options.calculateZeros = true;
         }
 
+        // learn mode only requires we go as far as getting safe tiles
+        if (!analysisMode && learningMode) {
+            options.advancedGuessing = false;
+        }
+
         let hints;
         let other;
         if (assistedPlay) {
@@ -4155,7 +4166,10 @@ async function handleSolver(solverStart, headerId) {
         }
 
         // only show the hints if the hint box is checked
-        if (showHintsCheckBox.checked) {
+        if (learningMode) {
+            window.requestAnimationFrame(() => renderHints(false,false));  // clear the hints and the overlay
+            showMessage("In learning mode press the 'Analyse' button to see the solver's suggested move.");
+        } else if (showHintsCheckBox.checked) {
             window.requestAnimationFrame(() => renderHints(true));
         } else {
             window.requestAnimationFrame(() => renderHints(false));  // clear the hints overlay
@@ -4189,7 +4203,7 @@ async function handleSolver(solverStart, headerId) {
 
     } else {
         canvasLocked = false;
-        window.requestAnimationFrame(() => renderHints(false));  // clear the hints overlay
+        window.requestAnimationFrame(() => renderHints(false, false));  // clear the hints overlay
         document.getElementById("canvas").style.cursor = "default";
         showMessage("The solver is not running. Press the 'Analyse' button to see the solver's suggested move.");
     }
